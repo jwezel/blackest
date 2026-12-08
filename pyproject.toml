@@ -30,12 +30,13 @@ requires = ["hatch-fancy-pypi-readme", "hatch-vcs>=0.3.0", "hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "black"
-description = "The uncompromising code formatter."
+name = "blackest"
+description = "The better Python code formatter (a fork of Black)."
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Łukasz Langa", email = "lukasz@langa.pl" }]
+maintainers = [{ name = "Johnny Wezel", email = "j@wezel.name" }]
 keywords = ["automation", "autopep8", "formatter", "gofmt", "pyfmt", "rustfmt", "yapf"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -116,14 +117,19 @@ blackd-format = "blackd_format:main"
 black = "black.schema:get_schema"
 
 [project.urls]
-Documentation = "https://black.readthedocs.io/"
-Changelog = "https://github.com/psf/black/blob/main/CHANGES.md"
-Repository = "https://github.com/psf/black"
-Issues = "https://github.com/psf/black/issues"
+Documentation = "https://github.com/jwezel/blackest#readme"
+Changelog = "https://github.com/jwezel/blackest/blob/main/BLACKEST_CHANGES.md"
+Repository = "https://github.com/jwezel/blackest"
+Issues = "https://github.com/jwezel/blackest/issues"
+Upstream = "https://github.com/psf/black"
 
 [tool.hatch.metadata.hooks.fancy-pypi-readme]
 content-type = "text/markdown"
-fragments = [{ path = "README.md" }, { path = "CHANGES.md" }]
+fragments = [
+  { path = "README.md" },
+  { path = "BLACKEST_CHANGES.md" },
+  { path = "CHANGES.md" },
+]
 
 [tool.hatch.version]
 source = "vcs"

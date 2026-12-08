@@ -186,14 +186,14 @@ def _cached_compile(pattern: str) -> Pattern[str]:
     return re.compile(pattern)
 
 
-def _ends_with_unescaped_quote(body: str) -> bool:
-    """Does `body` end in a `"` that is not already backslash-escaped?
+def _ends_with_unescaped_quote(body: str, quote: str = '"') -> bool:
+    """Does `body` end in `quote` that is not already backslash-escaped?
 
     A backslash only escapes the quote when it is not itself escaped, so the run
     of backslashes in front of the quote has to be of even length for the quote
     to still need escaping.
     """
-    if body[-1:] != '"':
+    if body[-1:] != quote:
         return False
 
     preceding = body[:-1]
@@ -202,23 +202,23 @@ def _ends_with_unescaped_quote(body: str) -> bool:
 
 
 def normalize_string_quotes(s: str) -> str:
-    """Prefer double quotes but only if it doesn't cause more escaping.
+    """Prefer single quotes but only if it doesn't cause more escaping.
 
     Adds or removes backslashes as appropriate.
     """
     value = s.lstrip(STRING_PREFIX_CHARS)
-    if value[:3] == '"""':
+    if value[:3] == "'''":
         return s
 
-    elif value[:3] == "'''":
-        orig_quote = "'''"
-        new_quote = '"""'
-    elif value[0] == '"':
-        orig_quote = '"'
-        new_quote = "'"
-    else:
+    elif value[:3] == '"""':
+        orig_quote = '"""'
+        new_quote = "'''"
+    elif value[0] == "'":
         orig_quote = "'"
         new_quote = '"'
+    else:
+        orig_quote = '"'
+        new_quote = "'"
     first_quote_pos = s.find(orig_quote)
     assert first_quote_pos != -1, f"INTERNAL ERROR: Malformed string {s!r}"
 
@@ -226,8 +226,8 @@ def normalize_string_quotes(s: str) -> str:
     body = s[first_quote_pos + len(orig_quote) : -len(orig_quote)]
     if "\\" not in body and new_quote[0] not in body:
         # Nothing to escape or unescape, so the only change is the quotes.
-        if orig_quote == '"':
-            return s  # Prefer double quotes
+        if orig_quote == "'":
+            return s  # Prefer single quotes
 
         return f"{prefix}{new_quote}{body}{new_quote}"
 
@@ -267,16 +267,16 @@ def normalize_string_quotes(s: str) -> str:
                 # Do not introduce backslashes in interpolated expressions
                 return s
 
-    if new_quote == '"""' and _ends_with_unescaped_quote(new_body):
+    if new_quote == "'''" and _ends_with_unescaped_quote(new_body, "'"):
         # edge case:
-        new_body = new_body[:-1] + '\\"'
+        new_body = new_body[:-1] + "\\'"
     orig_escape_count = body.count("\\")
     new_escape_count = new_body.count("\\")
     if new_escape_count > orig_escape_count:
         return s  # Do not introduce more escaping
 
-    if new_escape_count == orig_escape_count and orig_quote == '"':
-        return s  # Prefer double quotes
+    if new_escape_count == orig_escape_count and orig_quote == "'":
+        return s  # Prefer single quotes
 
     return f"{prefix}{new_quote}{new_body}{new_quote}"
 
@@ -287,19 +287,19 @@ def normalize_fstring_quotes(
     middles: list[Leaf],
     is_raw_fstring: bool,
 ) -> tuple[list[Leaf], str]:
-    """Prefer double quotes but only if it doesn't cause more escaping.
+    """Prefer single quotes but only if it doesn't cause more escaping.
 
     Adds or removes backslashes as appropriate.
     """
-    if quote == '"""':
+    if quote == "'''":
         return middles, quote
 
-    elif quote == "'''":
-        new_quote = '"""'
-    elif quote == '"':
-        new_quote = "'"
-    else:
+    elif quote == '"""':
+        new_quote = "'''"
+    elif quote == "'":
         new_quote = '"'
+    else:
+        new_quote = "'"
 
     unescaped_new_quote = _cached_compile(rf"(([^\\]|^)(\\\\)*){new_quote}")
     escaped_new_quote = _cached_compile(rf"([^\\]|^)\\((?:\\\\)*){new_quote}")
@@ -311,8 +311,8 @@ def normalize_fstring_quotes(
                 # so converting is impossible
                 return middles, quote
 
-        # Do not introduce or remove backslashes in raw strings, just use double quote
-        return middles, '"'
+        # Do not introduce or remove backslashes in raw strings, just use single quote
+        return middles, "'"
 
     new_segments = []
     for middle in middles:
@@ -327,9 +327,9 @@ def normalize_fstring_quotes(
         new_segment = sub_twice(unescaped_new_quote, rf"\1\\{new_quote}", new_segment)
         new_segments.append(new_segment)
 
-    if new_quote == '"""' and _ends_with_unescaped_quote(new_segments[-1]):
+    if new_quote == "'''" and _ends_with_unescaped_quote(new_segments[-1], "'"):
         # edge case:
-        new_segments[-1] = new_segments[-1][:-1] + '\\"'
+        new_segments[-1] = new_segments[-1][:-1] + "\\'"
 
     orig_escape_count = 0
     new_escape_count = 0
@@ -340,8 +340,8 @@ def normalize_fstring_quotes(
     if new_escape_count > orig_escape_count:
         return middles, quote  # Do not introduce more escaping
 
-    if new_escape_count == orig_escape_count and quote == '"':
-        return middles, quote  # Prefer double quotes
+    if new_escape_count == orig_escape_count and quote == "'":
+        return middles, quote  # Prefer single quotes
 
     for middle, new_segment in zip(middles, new_segments, strict=True):
         middle.value = new_segment

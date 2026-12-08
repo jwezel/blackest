@@ -2,13 +2,21 @@
 
 <h2 align="center">The Uncompromising Code Formatter</h2>
 
+> **Blackest** is a fork of [Black](https://github.com/psf/black) maintained by
+> [Johnny Wezel](https://github.com/jwezel). It keeps Black's interface and command
+> name, but changes the default style to **2-space indentation** and **single-quoted
+> strings**. Install it with `pip install blackest`.
+>
+> Because the distribution still provides the `black` module and the `black` command,
+> do not install `blackest` and `black` in the same environment.
+
 <p align="center">
 <a href="https://github.com/psf/black/actions"><img alt="Actions Status" src="https://github.com/psf/black/workflows/Test/badge.svg"></a>
 <a href="https://black.readthedocs.io/en/stable/?badge=stable"><img alt="Documentation Status" src="https://readthedocs.org/projects/black/badge/?version=stable"></a>
 <a href="https://coveralls.io/github/psf/black?branch=main"><img alt="Coverage Status" src="https://coveralls.io/repos/github/psf/black/badge.svg?branch=main"></a>
 <a href="https://github.com/psf/black/blob/main/LICENSE"><img alt="License: MIT" src="https://black.readthedocs.io/en/latest/_static/license.svg"></a>
-<a href="https://pypi.org/project/black/"><img alt="PyPI" src="https://img.shields.io/pypi/v/black"></a>
-<a href="https://pypi.org/project/black"><img alt="Supported Python Versions" src="https://img.shields.io/pypi/pyversions/black?color=brightgreen"></a>
+<a href="https://pypi.org/project/blackest/"><img alt="PyPI" src="https://img.shields.io/pypi/v/blackest"></a>
+<a href="https://pypi.org/project/blackest"><img alt="Supported Python Versions" src="https://img.shields.io/pypi/pyversions/blackest?color=brightgreen"></a>
 <a href="https://pepy.tech/project/black"><img alt="Downloads" src="https://static.pepy.tech/badge/black"></a>
 <a href="https://anaconda.org/conda-forge/black/"><img alt="conda-forge" src="https://img.shields.io/conda/dn/conda-forge/black.svg?label=conda-forge"></a>
 <a href="https://github.com/psf/black"><img alt="Code style: black" src="https://img.shields.io/badge/code%20style-black-000000.svg"></a>
@@ -38,9 +46,9 @@ Watch the [PyCon 2019 talk](https://youtu.be/esZLCuWs_2Y) to learn more.
 
 ### Installation
 
-_Black_ can be installed by running `pip install black`. It requires Python 3.11+ to
-run. If you want to format Jupyter Notebooks, install with
-`pip install "black[jupyter]"`.
+_Blackest_ can be installed by running `pip install blackest`. It requires Python 3.11+
+to run. If you want to format Jupyter Notebooks, install with
+`pip install "blackest[jupyter]"`.
 
 If you want to run _Black_ without installing Python, download one of the
 PyInstaller-built standalone executables from the
