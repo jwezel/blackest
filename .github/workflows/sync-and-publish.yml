@@ -54,6 +54,17 @@ jobs:
         if: steps.pypi.outputs.published == 'true'
         run: echo "blackest ${{ steps.upstream.outputs.fork_version }} is already published."
 
+      - name: Ensure GitHub release exists
+        if: steps.pypi.outputs.published == 'true'
+        run: |
+          version="${{ steps.upstream.outputs.fork_version }}"
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null \
+            && ! gh release view "$version" >/dev/null 2>&1; then
+            gh release create "$version" \
+              --title "Blackest $version" \
+              --notes "Fork of Black ${{ steps.upstream.outputs.version }}. See BLACKEST_CHANGES.md for fork-specific changes."
+          fi
+
       - name: Merge upstream release
         if: steps.pypi.outputs.published != 'true'
         run: |
