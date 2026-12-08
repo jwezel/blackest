@@ -59,8 +59,8 @@ jobs:
         run: |
           version="${{ steps.upstream.outputs.fork_version }}"
           if git rev-parse -q --verify "refs/tags/$version" >/dev/null \
-            && ! gh release view "$version" >/dev/null 2>&1; then
-            gh release create "$version" \
+            && ! gh release view "$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$version" -R "$GITHUB_REPOSITORY" \
               --title "Blackest $version" \
               --notes "Fork of Black ${{ steps.upstream.outputs.version }}. See BLACKEST_CHANGES.md for fork-specific changes."
           fi
@@ -126,6 +126,7 @@ jobs:
         if: steps.pypi.outputs.published != 'true'
         run: |
           gh release create "${{ steps.upstream.outputs.fork_version }}" \
+            -R "$GITHUB_REPOSITORY" \
             --title "Blackest ${{ steps.upstream.outputs.fork_version }}" \
             --notes "Fork of Black ${{ steps.upstream.outputs.version }}. See BLACKEST_CHANGES.md for fork-specific changes."
 
@@ -134,9 +135,9 @@ jobs:
         run: |
           version="${{ steps.upstream.outputs.fork_version }}"
           title="Blackest sync failed for ${version:-unknown}"
-          if ! gh issue list --state open --search "$title in:title" \
-            --json number --jq 'length > 0' | grep -q true; then
-            gh issue create \
+          if ! gh issue list -R "$GITHUB_REPOSITORY" --state open \
+            --search "$title in:title" --json number --jq 'length > 0' | grep -q true; then
+            gh issue create -R "$GITHUB_REPOSITORY" \
               --title "$title" \
               --body "The automated sync/publish workflow failed. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi
