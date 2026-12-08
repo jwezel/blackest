@@ -1,0 +1,131 @@
+name: Sync and publish
+
+on:
+  schedule:
+    # Weekly, Monday 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-and-publish
+  cancel-in-progress: false
+
+jobs:
+  sync-and-publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Check out the fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/psf/black.git
+
+      - name: Determine upstream release
+        id: upstream
+        run: |
+          version="$(gh api repos/psf/black/releases/latest --jq .tag_name | sed 's/^v//')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "fork_version=${version}.post1" >> "$GITHUB_OUTPUT"
+
+      - name: Check PyPI
+        id: pypi
+        run: |
+          if curl -fsS \
+            "https://pypi.org/pypi/blackest/${{ steps.upstream.outputs.fork_version }}/json" \
+            >/dev/null; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Nothing to do
+        if: steps.pypi.outputs.published == 'true'
+        run: echo "blackest ${{ steps.upstream.outputs.fork_version }} is already published."
+
+      - name: Merge upstream release
+        if: steps.pypi.outputs.published != 'true'
+        run: |
+          git fetch --no-tags upstream "refs/tags/${{ steps.upstream.outputs.version }}"
+          git merge --no-edit FETCH_HEAD
+
+      - name: Set up Python
+        if: steps.pypi.outputs.published != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        if: steps.pypi.outputs.published != 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest build twine
+
+      - name: Test
+        if: steps.pypi.outputs.published != 'true'
+        run: |
+          python -m compileall -q src
+          python -m pytest -q \
+            tests/test_blackest_style.py \
+            tests/test_tokenize.py \
+            tests/test_schema.py
+
+      - name: Tag
+        if: steps.pypi.outputs.published != 'true'
+        run: |
+          version="${{ steps.upstream.outputs.fork_version }}"
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            if [ "$(git rev-list -n1 "$version")" != "$(git rev-parse HEAD)" ]; then
+              echo "Tag $version exists but does not point at HEAD." >&2
+              exit 1
+            fi
+          else
+            git tag -a "$version" -m "Blackest $version"
+          fi
+
+      - name: Push commit and tag
+        if: steps.pypi.outputs.published != 'true'
+        run: |
+          git push origin HEAD:main
+          git push origin "${{ steps.upstream.outputs.fork_version }}"
+
+      - name: Build
+        if: steps.pypi.outputs.published != 'true'
+        run: python -m build
+
+      - name: Publish to PyPI
+        if: steps.pypi.outputs.published != 'true'
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: python -m twine upload --non-interactive dist/*
+
+      - name: Create GitHub release
+        if: steps.pypi.outputs.published != 'true'
+        run: |
+          gh release create "${{ steps.upstream.outputs.fork_version }}" \
+            --title "Blackest ${{ steps.upstream.outputs.fork_version }}" \
+            --notes "Fork of Black ${{ steps.upstream.outputs.version }}. See BLACKEST_CHANGES.md for fork-specific changes."
+
+      - name: Report failure
+        if: failure()
+        run: |
+          version="${{ steps.upstream.outputs.fork_version }}"
+          title="Blackest sync failed for ${version:-unknown}"
+          if ! gh issue list --state open --search "$title in:title" \
+            --json number --jq 'length > 0' | grep -q true; then
+            gh issue create \
+              --title "$title" \
+              --body "The automated sync/publish workflow failed. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
