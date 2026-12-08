@@ -54,6 +54,12 @@ If you want to run _Black_ without installing Python, download one of the
 PyInstaller-built standalone executables from the
 [latest GitHub release](https://github.com/psf/black/releases/latest).
 
+### Versioning
+
+_Blackest_ tracks upstream Black releases. Each Blackest release is versioned as
+`<upstream-version>.post1` (for example `26.12.0.post1`). Rebuilds of the same upstream
+release use `.post2`, `.post3`, and so on.
+
 ### Usage
 
 To get started right away with sensible defaults:
